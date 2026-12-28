@@ -1,0 +1,6 @@
+{
+  "name": "Folio",
+  "description": "A neighborhood guild notice board connecting local painters, gardeners, nannies, and handypeople with nearby customers who post jobs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

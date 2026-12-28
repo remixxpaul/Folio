@@ -1,0 +1,457 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public guild profile for a worker or customer with no private contact details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["worker", "customer", "both"]
+        },
+        "primaryTrade": {
+          "type": "string",
+          "enum": [
+            "painting",
+            "gardening",
+            "childcare",
+            "handyman",
+            "cleaning",
+            "moving",
+            "electrical",
+            "tutoring",
+            "other"
+          ]
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "qualifications": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "yearsExperience": {
+          "type": "number",
+          "description": "Years of hands-on experience in primary trade (0-60)."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "Suggested hourly rate in USD (0 if customer-only)."
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "primaryTrade",
+        "neighborhood",
+        "bio",
+        "hourlyRate",
+        "available",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateUserInfo": {
+      "title": "PrivateUserInfo",
+      "description": "Strictly private contact details isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "streetAddress": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "streetAddress", "updatedAt"]
+    },
+    "Job": {
+      "title": "Job",
+      "description": "Public notice board job slip with zero PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 90
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "painting",
+            "gardening",
+            "childcare",
+            "handyman",
+            "cleaning",
+            "moving",
+            "electrical",
+            "tutoring",
+            "other"
+          ]
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "budget": {
+          "type": "number",
+          "description": "Posted reward, hourly rate, or max ceiling price for reverse bids in USD."
+        },
+        "payType": {
+          "type": "string",
+          "enum": ["fixed", "hourly"]
+        },
+        "estimatedDuration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "rank": {
+          "type": "string",
+          "enum": ["E", "D", "C", "B", "A", "S"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["flexible", "this_week", "urgent"]
+        },
+        "claimMode": {
+          "type": "string",
+          "enum": ["instant", "review", "bid"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "assigned", "completed", "cancelled"]
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "workerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workerName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "neighborhood",
+        "budget",
+        "payType",
+        "estimatedDuration",
+        "rank",
+        "urgency",
+        "claimMode",
+        "status",
+        "customerId",
+        "customerName",
+        "workerId",
+        "workerName",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobContact": {
+      "title": "JobContact",
+      "description": "Private exact address and phone for a job, visible only to customer and assigned worker.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "streetAddress": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "accessNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["jobId", "streetAddress", "contactPhone", "accessNotes", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "A worker application on a review-mode open job.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "workerTrade": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "workerNeighborhood": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 400
+        },
+        "proposedRate": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined", "withdrawn"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jobId",
+        "workerId",
+        "workerName",
+        "workerTrade",
+        "workerNeighborhood",
+        "message",
+        "proposedRate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobMessage": {
+      "title": "JobMessage",
+      "description": "Coordination message between job customer and assigned worker.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["jobId", "senderId", "senderName", "body", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Immutable post-completion review written by one job participant about the other.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reviewerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "jobId",
+        "jobTitle",
+        "reviewerId",
+        "reviewerName",
+        "targetUserId",
+        "rating",
+        "comment",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public guild profile cards without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateUserInfo" },
+      "description": "Owner-only private user contact info."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Neighborhood guild notice board job listings without PII."
+    },
+    "/jobs/{jobId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/JobContact" },
+      "description": "Private exact address and phone readable only by customer and assigned worker."
+    },
+    "/jobs/{jobId}/applications/{workerId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Worker applications submitted to review-mode open jobs."
+    },
+    "/jobs/{jobId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/JobMessage" },
+      "description": "Private coordination thread between customer and assigned worker."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Immutable post-completion ratings and notes."
+    }
+  }
+}

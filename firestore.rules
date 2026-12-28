@@ -1,0 +1,708 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isTradeCategory(val) {
+      return val is string && val in [
+        'painting',
+        'gardening',
+        'childcare',
+        'handyman',
+        'cleaning',
+        'moving',
+        'electrical',
+        'tutoring',
+        'other'
+      ];
+    }
+
+    function isRank(val) {
+      return val is string && val in ['E', 'D', 'C', 'B', 'A', 'S'];
+    }
+
+    function isUserRole(val) {
+      return val is string && val in ['worker', 'customer', 'both'];
+    }
+
+    function isJobStatus(val) {
+      return val is string && val in ['open', 'assigned', 'completed', 'cancelled'];
+    }
+
+    function jobDoc(jobId) {
+      return get(/databases/$(database)/documents/jobs/$(jobId));
+    }
+
+    // --- Validation Blueprints (no existing() or diff() inside) ---
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'role',
+          'primaryTrade',
+          'neighborhood',
+          'bio',
+          'hourlyRate',
+          'available',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'role',
+          'primaryTrade',
+          'neighborhood',
+          'bio',
+          'qualifications',
+          'yearsExperience',
+          'hourlyRate',
+          'available',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && isUserRole(data.role)
+        && isTradeCategory(data.primaryTrade)
+        && data.neighborhood is string
+        && data.neighborhood.size() >= 2
+        && data.neighborhood.size() <= 60
+        && data.bio is string
+        && data.bio.size() <= 400
+        && (!('qualifications' in data) || (data.qualifications is string && data.qualifications.size() <= 300))
+        && (!('yearsExperience' in data) || (data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 60))
+        && data.hourlyRate is number
+        && data.hourlyRate >= 0
+        && data.hourlyRate <= 5000
+        && data.available is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateUserInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'streetAddress', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'streetAddress', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 120
+        && data.phone is string
+        && data.phone.size() <= 32
+        && data.streetAddress is string
+        && data.streetAddress.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJob(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'category',
+          'neighborhood',
+          'budget',
+          'payType',
+          'estimatedDuration',
+          'rank',
+          'urgency',
+          'claimMode',
+          'status',
+          'customerId',
+          'customerName',
+          'workerId',
+          'workerName',
+          'isDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'description',
+          'category',
+          'neighborhood',
+          'budget',
+          'payType',
+          'estimatedDuration',
+          'rank',
+          'urgency',
+          'claimMode',
+          'status',
+          'customerId',
+          'customerName',
+          'workerId',
+          'workerName',
+          'isDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string
+        && data.title.size() >= 4
+        && data.title.size() <= 90
+        && data.description is string
+        && data.description.size() >= 10
+        && data.description.size() <= 1200
+        && isTradeCategory(data.category)
+        && data.neighborhood is string
+        && data.neighborhood.size() >= 2
+        && data.neighborhood.size() <= 60
+        && data.budget is number
+        && data.budget >= 5
+        && data.budget <= 100000
+        && data.payType is string
+        && data.payType in ['fixed', 'hourly']
+        && data.estimatedDuration is string
+        && data.estimatedDuration.size() >= 2
+        && data.estimatedDuration.size() <= 40
+        && isRank(data.rank)
+        && data.urgency is string
+        && data.urgency in ['flexible', 'this_week', 'urgent']
+        && data.claimMode is string
+        && data.claimMode in ['instant', 'review', 'bid']
+        && isJobStatus(data.status)
+        && isValidId(data.customerId)
+        && data.customerName is string
+        && data.customerName.size() >= 1
+        && data.customerName.size() <= 60
+        && data.workerId is string
+        && data.workerId.size() <= 128
+        && data.workerName is string
+        && data.workerName.size() <= 60
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobContact(data) {
+      return data.keys().hasAll([
+          'jobId',
+          'streetAddress',
+          'contactPhone',
+          'accessNotes',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jobId',
+          'streetAddress',
+          'contactPhone',
+          'accessNotes',
+          'updatedAt'
+        ])
+        && isValidId(data.jobId)
+        && data.streetAddress is string
+        && data.streetAddress.size() <= 160
+        && data.contactPhone is string
+        && data.contactPhone.size() <= 32
+        && data.accessNotes is string
+        && data.accessNotes.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobApplication(data) {
+      return data.keys().hasAll([
+          'jobId',
+          'workerId',
+          'workerName',
+          'workerTrade',
+          'workerNeighborhood',
+          'message',
+          'proposedRate',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jobId',
+          'workerId',
+          'workerName',
+          'workerTrade',
+          'workerNeighborhood',
+          'message',
+          'proposedRate',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.jobId)
+        && isValidId(data.workerId)
+        && data.workerName is string
+        && data.workerName.size() >= 1
+        && data.workerName.size() <= 60
+        && data.workerTrade is string
+        && data.workerTrade.size() <= 32
+        && data.workerNeighborhood is string
+        && data.workerNeighborhood.size() <= 60
+        && data.message is string
+        && data.message.size() >= 4
+        && data.message.size() <= 400
+        && data.proposedRate is number
+        && data.proposedRate >= 0
+        && data.proposedRate <= 100000
+        && data.status is string
+        && data.status in ['pending', 'accepted', 'declined', 'withdrawn']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobMessage(data) {
+      return data.keys().hasAll(['jobId', 'senderId', 'senderName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['jobId', 'senderId', 'senderName', 'body', 'createdAt'])
+        && isValidId(data.jobId)
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 60
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id',
+          'jobId',
+          'jobTitle',
+          'reviewerId',
+          'reviewerName',
+          'targetUserId',
+          'rating',
+          'comment',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'jobId',
+          'jobTitle',
+          'reviewerId',
+          'reviewerName',
+          'targetUserId',
+          'rating',
+          'comment',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.jobId)
+        && data.jobTitle is string
+        && data.jobTitle.size() >= 1
+        && data.jobTitle.size() <= 90
+        && isValidId(data.reviewerId)
+        && data.reviewerId == request.auth.uid
+        && data.reviewerName is string
+        && data.reviewerName.size() >= 1
+        && data.reviewerName.size() <= 60
+        && isValidId(data.targetUserId)
+        && data.targetUserId != data.reviewerId
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: publicProfiles ---
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.role in ['worker', 'both']
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'role',
+          'primaryTrade',
+          'neighborhood',
+          'bio',
+          'qualifications',
+          'yearsExperience',
+          'hourlyRate',
+          'available',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: users/{userId}/private/{docId} (PII Isolated) ---
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(docId)
+        && userId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && docId == 'info'
+        && userId == request.auth.uid
+        && isValidPrivateUserInfo(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && docId == 'info'
+        && userId == request.auth.uid
+        && isValidPrivateUserInfo(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'phone',
+          'streetAddress',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: jobs ---
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId) && (
+        resource.data.status == 'open'
+        || (isSignedIn() && (
+          resource.data.customerId == request.auth.uid
+          || resource.data.workerId == request.auth.uid
+        ))
+      );
+
+      allow list: if resource.data.status == 'open'
+        || (isSignedIn() && (
+          resource.data.customerId == request.auth.uid
+          || resource.data.workerId == request.auth.uid
+        ));
+
+      allow create: if isVerified()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && incoming().id == jobId
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().workerId == ''
+        && incoming().workerName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && existing().status != 'completed'
+        && existing().status != 'cancelled'
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().isDemo == existing().isDemo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Customer edits open job details
+          (
+            existing().customerId == request.auth.uid
+            && existing().status == 'open'
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'category',
+              'neighborhood',
+              'budget',
+              'payType',
+              'estimatedDuration',
+              'rank',
+              'urgency',
+              'claimMode',
+              'updatedAt'
+            ])
+          )
+          // Action 2: Customer cancels open or assigned job
+          || (
+            existing().customerId == request.auth.uid
+            && existing().status in ['open', 'assigned']
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          // Action 3: Nearby worker claims an open instant-claim job
+          || (
+            existing().status == 'open'
+            && existing().claimMode == 'instant'
+            && existing().customerId != request.auth.uid
+            && incoming().status == 'assigned'
+            && incoming().workerId == request.auth.uid
+            && incoming().workerName.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'workerId',
+              'workerName',
+              'updatedAt'
+            ])
+          )
+          // Action 4: Customer assigns a worker to an open job
+          || (
+            existing().customerId == request.auth.uid
+            && existing().status == 'open'
+            && incoming().status == 'assigned'
+            && isValidId(incoming().workerId)
+            && incoming().workerId != existing().customerId
+            && incoming().workerName.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'workerId',
+              'workerName',
+              'updatedAt'
+            ])
+          )
+          // Action 5: Assigned worker releases job back to open board
+          || (
+            existing().status == 'assigned'
+            && existing().workerId == request.auth.uid
+            && incoming().status == 'open'
+            && incoming().workerId == ''
+            && incoming().workerName == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'workerId',
+              'workerName',
+              'updatedAt'
+            ])
+          )
+          // Action 6: Customer marks assigned job completed
+          || (
+            existing().customerId == request.auth.uid
+            && existing().status == 'assigned'
+            && incoming().status == 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: jobs/{jobId}/private/contact ---
+      match /private/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(jobId)
+          && docId == 'contact'
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && (
+            jobDoc(jobId).data.customerId == request.auth.uid
+            || jobDoc(jobId).data.workerId == request.auth.uid
+          );
+
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(jobId)
+          && docId == 'contact'
+          && isValidJobContact(incoming())
+          && incoming().jobId == jobId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && jobDoc(jobId).data.customerId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidId(jobId)
+          && docId == 'contact'
+          && isValidJobContact(incoming())
+          && incoming().jobId == existing().jobId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'streetAddress',
+            'contactPhone',
+            'accessNotes',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && jobDoc(jobId).data.customerId == request.auth.uid;
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: jobs/{jobId}/applications/{workerId} ---
+      match /applications/{workerId} {
+        allow get: if isSignedIn()
+          && isValidId(jobId)
+          && isValidId(workerId)
+          && (
+            workerId == request.auth.uid
+            || (
+              exists(/databases/$(database)/documents/jobs/$(jobId))
+              && jobDoc(jobId).data.customerId == request.auth.uid
+            )
+          );
+
+        allow list: if isSignedIn() && (
+          resource.data.workerId == request.auth.uid
+          || (
+            exists(/databases/$(database)/documents/jobs/$(jobId))
+            && jobDoc(jobId).data.customerId == request.auth.uid
+          )
+        );
+
+        allow create: if isVerified()
+          && isValidId(jobId)
+          && isValidId(workerId)
+          && workerId == request.auth.uid
+          && isValidJobApplication(incoming())
+          && incoming().jobId == jobId
+          && incoming().workerId == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && jobDoc(jobId).data.status == 'open'
+          && jobDoc(jobId).data.claimMode in ['review', 'bid']
+          && (
+            jobDoc(jobId).data.claimMode != 'bid'
+            || (
+              incoming().proposedRate > 0
+              && incoming().proposedRate <= jobDoc(jobId).data.budget
+            )
+          )
+          && jobDoc(jobId).data.customerId != request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidId(jobId)
+          && isValidId(workerId)
+          && isValidJobApplication(incoming())
+          && existing().status == 'pending'
+          && incoming().jobId == existing().jobId
+          && incoming().workerId == existing().workerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Applicant withdraws their application
+            (
+              existing().workerId == request.auth.uid
+              && incoming().status == 'withdrawn'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+            // Applicant updates pitch while pending
+            || (
+              existing().workerId == request.auth.uid
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'message',
+                'proposedRate',
+                'updatedAt'
+              ])
+            )
+            // Job owner accepts or declines application
+            || (
+              exists(/databases/$(database)/documents/jobs/$(jobId))
+              && jobDoc(jobId).data.customerId == request.auth.uid
+              && incoming().status in ['accepted', 'declined']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: jobs/{jobId}/messages/{messageId} ---
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(jobId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && (
+            jobDoc(jobId).data.customerId == request.auth.uid
+            || jobDoc(jobId).data.workerId == request.auth.uid
+          );
+
+        allow list: if isSignedIn()
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && (
+            jobDoc(jobId).data.customerId == request.auth.uid
+            || jobDoc(jobId).data.workerId == request.auth.uid
+          );
+
+        allow create: if isVerified()
+          && isValidId(jobId)
+          && isValidId(messageId)
+          && isValidJobMessage(incoming())
+          && incoming().jobId == jobId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/jobs/$(jobId))
+          && (
+            jobDoc(jobId).data.customerId == request.auth.uid
+            || jobDoc(jobId).data.workerId == request.auth.uid
+          );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // --- Collection: reviews (Immutable post-job ratings) ---
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if resource.data.rating in [1, 2, 3, 4, 5];
+
+      allow create: if isVerified()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().id == reviewId
+        && reviewId == incoming().jobId + '_' + request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/jobs/$(incoming().jobId))
+        && jobDoc(incoming().jobId).data.status == 'completed'
+        && (
+          (
+            jobDoc(incoming().jobId).data.customerId == request.auth.uid
+            && incoming().targetUserId == jobDoc(incoming().jobId).data.workerId
+          )
+          || (
+            jobDoc(incoming().jobId).data.workerId == request.auth.uid
+            && incoming().targetUserId == jobDoc(incoming().jobId).data.customerId
+          )
+        );
+
+      allow update, delete: if false;
+    }
+  }
+}

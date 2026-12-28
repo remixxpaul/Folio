@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Folio — Local Workers, Jobs &amp; Live Bids</title>
+    <meta
+      name="description"
+      content="Find trusted Ugandan electricians, plumbers, painters, cooks, cleaners, maids, nannies, gardeners, labourers, handymen, and tutors near you."
+    />
+    <meta property="og:title" content="Folio — Local Workers, Jobs &amp; Live Bids" />
+    <meta
+      property="og:description"
+      content="Find trusted Ugandan electricians, plumbers, painters, cooks, cleaners, maids, nannies, gardeners, labourers, handymen, and tutors near you."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23B43B1A'/%3E%3Cstop offset='100%25' stop-color='%238C2D19'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='16' fill='url(%23g)'/%3E%3Cpath d='M16 7a9 9 0 1 0 9 9' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M11.2 19.8L16 11l4.8 8.8M13.2 17.2h5.6' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.6' cy='9.6' r='2.5' fill='%23F97316'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        var saved = localStorage.getItem('folio-theme');
+        if (saved === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
+        var accent = localStorage.getItem('folio-color-theme');
+        if (accent === 'ember' || accent === 'savanna' || accent === 'indigo' || accent === 'ochre' || accent === 'plum') {
+          document.documentElement.dataset.accent = accent;
+        } else {
+          document.documentElement.dataset.accent = 'ember';
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-[#F7F3EE] dark:bg-[#11100F] text-[#181310] dark:text-[#FAF5EF] antialiased selection:bg-[#8C2D19] selection:text-white dark:selection:bg-[#F26522] dark:selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
